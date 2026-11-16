@@ -3207,7 +3207,7 @@ body{
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">
   <button class="v71-btn v71-btn-primary" onclick="wkMuatRekap('absensi')">Tampilkan Rekap</button>
   <button class="v71-btn v71-btn-light" onclick="wkCetakRekap('absensi')">🖨️ Cetak / Simpan PDF</button>
-  <button class="v71-btn v71-btn-primary" onclick="wkCetakRekap('absensi','download')">⬇️ Download PDF</button>
+  <button class="v71-btn v71-btn-primary" onclick="wkDownloadRekapAbsensiPDF()">⬇️ Download PDF</button>
 </div>
         <div id="wkRekapAbsStatus" class="v71-status">Pilih bulan untuk melihat rekap.</div><div id="wkRekapAbsHasil"></div>
       </div>
@@ -8093,6 +8093,168 @@ w.document.write(doc);
 w.document.close();
 }
 
+async function wkDownloadRekapAbsensiPDF() {
+  const d = wkRekapAktif.absensi;
+
+  if (!d) {
+    alert('Tampilkan rekap absensi terlebih dahulu.');
+    return;
+  }
+
+  if (typeof html2pdf === 'undefined') {
+    alert('Library PDF belum dimuat. Periksa koneksi internet.');
+    return;
+  }
+
+  const namaTTD = (
+    document.getElementById('wkRekapAbsTTD').value || ''
+  ).trim();
+
+  if (!namaTTD) {
+    alert('Isi nama guru mata pelajaran terlebih dahulu.');
+    return;
+  }
+
+  const tabel = document.getElementById('wkRekapAbsHasil');
+
+  if (!tabel || !tabel.querySelector('table')) {
+    alert('Tabel matriks belum tersedia.');
+    return;
+  }
+
+  const area = document.createElement('div');
+
+  area.style.cssText = `
+    position:fixed;
+    left:0;
+    top:0;
+    width:1500px;
+    padding:25px;
+    background:white;
+    color:black;
+    z-index:999999;
+    font-family:Arial,sans-serif;
+  `;
+
+  const bulanNama = new Date(
+    d.bulan + '-01T12:00:00'
+  ).toLocaleDateString('id-ID', {
+    month:'long',
+    year:'numeric'
+  });
+
+  area.innerHTML = `
+    <style>
+      .pdf-title {
+        text-align:center;
+        margin-bottom:20px;
+      }
+      .pdf-title h2 {
+        margin:0;
+        font-size:20px;
+      }
+      .pdf-title h3 {
+        margin:6px 0;
+        font-size:16px;
+      }
+      .pdf-meta {
+        font-size:12px;
+        line-height:1.7;
+        margin-bottom:15px;
+      }
+      .pdf-table {
+        width:100%;
+        border-collapse:collapse;
+        font-size:9px;
+      }
+      .pdf-table th,
+      .pdf-table td {
+        border:1px solid #555;
+        padding:5px 3px;
+        text-align:center;
+      }
+      .pdf-table th {
+        background:#e8edf2;
+      }
+      .pdf-table td:nth-child(2) {
+        text-align:left;
+        white-space:nowrap;
+      }
+      .pdf-signature {
+        margin:35px 50px 0 auto;
+        width:250px;
+        text-align:center;
+        font-size:12px;
+        line-height:1.6;
+      }
+      .pdf-space {
+        height:55px;
+      }
+    </style>
+
+    <div class="pdf-title">
+      <h2>SD ISLAM TERPADU AZZAHRAH</h2>
+      <h3>REKAP ABSENSI BULANAN</h3>
+    </div>
+
+    <div class="pdf-meta">
+      Kelas: ${wkEsc(d.guru.waliKelas)}<br>
+      Tahun Pelajaran: ${wkEsc(d.tahunPelajaran)}<br>
+      Semester: ${d.semester === '1' ? '1 (Ganjil)' : '2 (Genap)'}<br>
+      Periode: ${wkEsc(bulanNama)}<br>
+      Mata Pelajaran: ${wkEsc(d.mataPelajaran || 'Semua Mata Pelajaran')}
+    </div>
+
+    <table class="pdf-table">
+      ${tabel.querySelector('table').innerHTML}
+    </table>
+
+    <div class="pdf-signature">
+      Gowa, ${new Date().toLocaleDateString('id-ID', {
+        day:'numeric',
+        month:'long',
+        year:'numeric'
+      })}<br>
+      Guru Mata Pelajaran
+      <div class="pdf-space"></div>
+      <b><u>${wkEsc(namaTTD)}</u></b>
+    </div>
+  `;
+
+  document.body.appendChild(area);
+
+  try {
+    await html2pdf()
+      .set({
+        margin: 8,
+        filename: 'Rekap_Absensi_' + d.bulan + '.pdf',
+        image: {
+          type: 'jpeg',
+          quality: 0.98
+        },
+        html2canvas: {
+          scale: 2,
+          backgroundColor: '#ffffff',
+          useCORS: true,
+          scrollY: 0
+        },
+        jsPDF: {
+          unit: 'mm',
+          format: 'a3',
+          orientation: 'landscape'
+        }
+      })
+      .from(area)
+      .save();
+
+  } catch (error) {
+    console.error(error);
+    alert('Gagal membuat PDF: ' + error.message);
+  } finally {
+    area.remove();
+  }
+}
+    
 </script>
 
 </body>
