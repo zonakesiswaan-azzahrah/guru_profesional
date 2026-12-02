@@ -2184,6 +2184,148 @@ body{
 .v71-btn-hadir:disabled{opacity:.6;cursor:wait}
 .v71-btn-batal{border:1px solid #d5dbe3;border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer;background:#fff;color:#475569}
 @media(max-width:600px){.v71-manual-search-row{flex-direction:column}}
+
+
+/* =====================================================
+   ZONA KESISWAAN — PREMIUM MENU KEGIATAN
+   Khusus kartu Menu Kegiatan Guru.
+   Header dan fungsi lama tidak diubah.
+   ===================================================== */
+
+#guruMenuV71 .v71-menu-wrap {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  margin: 24px 0;
+  align-items: stretch;
+}
+
+#guruMenuV71 .v71-menu-card {
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+  min-height: 245px;
+  padding: 25px 23px;
+  border: 1px solid #e9dfca;
+  border-radius: 22px;
+  background: linear-gradient(145deg, #ffffff 0%, #fffdf9 100%);
+  box-shadow: 0 7px 22px rgba(23, 63, 95, 0.07);
+  cursor: pointer;
+  transition: transform .25s ease,
+              box-shadow .25s ease,
+              border-color .25s ease;
+}
+
+/* Aksen emas di bagian atas kartu */
+#guruMenuV71 .v71-menu-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 5px;
+  background: linear-gradient(90deg, #8f1018, #d9ad52);
+}
+
+/* Efek interaksi komputer */
+@media (hover: hover) {
+  #guruMenuV71 .v71-menu-card:hover {
+    transform: translateY(-5px);
+    border-color: #d9ad52;
+    box-shadow: 0 14px 30px rgba(23, 63, 95, 0.13);
+  }
+}
+
+#guruMenuV71 .v71-menu-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 68px;
+  height: 68px;
+  margin-bottom: 22px;
+  border-radius: 20px;
+  background: linear-gradient(145deg, #edf4f8, #dce8ef);
+  font-size: 35px;
+}
+
+#guruMenuV71 .v71-menu-card:nth-child(1) .v71-menu-icon {
+  background: linear-gradient(145deg, #fff0ed, #f9ded9);
+}
+
+#guruMenuV71 .v71-menu-card:nth-child(2) .v71-menu-icon {
+  background: linear-gradient(145deg, #edf4fb, #dce9f6);
+}
+
+#guruMenuV71 .v71-menu-card:nth-child(3) .v71-menu-icon {
+  background: linear-gradient(145deg, #edf7ef, #dceee0);
+}
+
+#guruMenuV71 .v71-menu-card h3 {
+  margin: 0 0 10px;
+  color: #173f5f;
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -.3px;
+}
+
+#guruMenuV71 .v71-menu-card p {
+  margin: 0;
+  color: #647080;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+#guruMenuV71 .v71-menu-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 20px;
+  padding: 8px 13px;
+  border: 1px solid #ead9b4;
+  border-radius: 30px;
+  background: #fbf3df;
+  color: #86651f;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+/* Tablet */
+@media (max-width: 950px) {
+  #guruMenuV71 .v71-menu-wrap {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* HP */
+@media (max-width: 600px) {
+  #guruMenuV71 .v71-menu-wrap {
+    grid-template-columns: 1fr;
+    gap: 17px;
+    margin: 20px 0;
+  }
+
+  #guruMenuV71 .v71-menu-card {
+    min-height: auto;
+    padding: 22px;
+    border-radius: 21px;
+  }
+
+  #guruMenuV71 .v71-menu-icon {
+    width: 62px;
+    height: 62px;
+    font-size: 32px;
+    margin-bottom: 17px;
+  }
+
+  #guruMenuV71 .v71-menu-card h3 {
+    font-size: 20px;
+  }
+
+  #guruMenuV71 .v71-menu-card p {
+    font-size: 14px;
+  }
+}
+
+  
 </style>
 
 </head>
@@ -3139,26 +3281,71 @@ body{
           <p>Pilih aktivitas yang ingin dilakukan.</p>
         </div>
       </div>
-      <div class="v71-menu-wrap">
-        <div class="v71-menu-card" onclick="bukaModeInputPoinV71()">
-          <div class="v71-menu-icon">📝</div>
-          <h3>SIPKAR</h3>
-          <p>Scan QR peserta didik untuk mencatat poin positif atau negatif.</p>
-          <span class="v71-menu-badge">Poin & Karakter</span>
-        </div>
-        <div class="v71-menu-card" onclick="bukaModeAbsensiEkskulV71()">
-          <div class="v71-menu-icon">🏃</div>
-          <h3>Absensi Ekskul</h3>
-          <p>Pilih ekstrakurikuler, pilih pertemuan, lalu scan QR siswa.</p>
-          <span class="v71-menu-badge">V7.1</span>
-        </div>
-        <div id="menuWaliKelasCard" class="v71-menu-card" onclick="bukaFiturWaliKelas()" style="display:none">
-          <div class="v71-menu-icon">🏫</div>
-          <h3>Wali Kelas</h3>
-          <p>Kelola absensi setiap mata pelajaran dan input nilai kelas.</p>
-          <span id="badgeWaliKelas" class="v71-menu-badge">Kelas Saya</span>
-        </div>
-      </div>
+      
+<div class="v71-menu-wrap">
+
+  <!-- SIPKAR -->
+  <div class="v71-menu-card"
+       onclick="bukaModeInputPoinV71()">
+
+    <div class="v71-menu-icon">📝</div>
+
+    <h3>SIPKAR</h3>
+
+    <p>
+      Scan QR peserta didik untuk mencatat poin
+      positif atau negatif.
+    </p>
+
+    <span class="v71-menu-badge">
+      Poin &amp; Karakter
+    </span>
+
+  </div>
+
+  <!-- ABSENSI EKSKUL -->
+  <div class="v71-menu-card"
+       onclick="bukaModeAbsensiEkskulV71()">
+
+    <div class="v71-menu-icon">🏃</div>
+
+    <h3>Absensi Ekskul</h3>
+
+    <p>
+      Pilih ekstrakurikuler, pilih pertemuan,
+      lalu scan QR siswa.
+    </p>
+
+    <span class="v71-menu-badge">
+      V7.1
+    </span>
+
+  </div>
+
+  <!-- WALI KELAS -->
+  <div id="menuWaliKelasCard"
+       class="v71-menu-card"
+       onclick="bukaFiturWaliKelas()"
+       style="display:none">
+
+    <div class="v71-menu-icon">🏫</div>
+
+    <h3>Wali Kelas</h3>
+
+    <p>
+      Kelola absensi setiap mata pelajaran
+      dan input nilai kelas.
+    </p>
+
+    <span id="badgeWaliKelas"
+          class="v71-menu-badge">
+      Kelas Saya
+    </span>
+
+  </div>
+
+</div>
+
       <div id="v71GuruMenuStatus" class="v71-status">Silakan pilih kegiatan.</div>
       <button class="v71-btn v71-btn-light" onclick="logout()">Keluar</button>
     </div>
