@@ -3477,19 +3477,7 @@ body{
             </small>
           </div>
         </div>
-        <div class="v71-row" style="margin-top:12px">
-          <div class="v71-field">
-            <label for="v71GuruPiketSelect">Guru Piket</label>
-            <select id="v71GuruPiketSelect">
-              <option value="">Memuat daftar guru...</option>
-            </select>
-          </div>
-          <div class="v71-field">
-            <label for="v71JumlahPelatih">Jumlah Pelatih</label>
-            <input id="v71JumlahPelatih" type="number" min="0" max="50" value="1" inputmode="numeric">
-          </div>
-        </div>
-        <div id="v71AbsensiStatus" class="v71-status">Pilih ekstrakurikuler, pertemuan, tanggal, guru piket, dan jumlah pelatih.</div>
+        <div id="v71AbsensiStatus" class="v71-status">Pilih ekstrakurikuler dan pertemuan.</div>
         <div id="v71AbsensiReader" style="display:none;margin-top:14px"></div>
         <div id="v71AbsensiHasil" class="v71-scan-result" style="display:none"></div>
  
@@ -7662,8 +7650,6 @@ let v71SiswaManualTerpilih = null;
 let v71SiswaManualTerpilihSet = new Set();
 let v71ManualLoading = false;
 let v71AdminDataTerakhir = null;
-let v71DaftarGuruPiket = [];
-let v71AdministrasiEkskulTersimpan = false;
  
 function v71Jsonp(action, params, onSuccess, onError, timeoutMs) {
   const callback = "cbV71_" + action + "_" + Date.now() + "_" + Math.floor(Math.random()*10000);
@@ -7755,33 +7741,6 @@ function bukaModeAbsensiEkskulV71(){
   document.getElementById("formPoin").style.display="none";
   document.getElementById("absensiEkskulGuruV71").classList.add("active");
   siapkanPilihanEkskulV71();
-  muatDaftarGuruPiketV71();
-}
- 
-function muatDaftarGuruPiketV71(){
-  const el=document.getElementById("v71GuruPiketSelect");
-  if(!el)return;
-  el.innerHTML='<option value="">Memuat daftar guru...</option>';
-  v71Jsonp("daftarGuruPiketEkskul",{},function(res){
-    if(!res||res.berhasil===false){
-      el.innerHTML='<option value="">Gagal memuat guru</option>';
-      const st=document.getElementById("v71AbsensiStatus");
-      if(st){st.className="v71-status err";st.innerText="❌ "+((res&&res.pesan)||"Daftar guru gagal dimuat.");}
-      return;
-    }
-    v71DaftarGuruPiket=Array.isArray(res.data)?res.data:[];
-    el.innerHTML='<option value="">Pilih guru piket</option>';
-    v71DaftarGuruPiket.forEach(function(g){
-      const op=document.createElement("option");
-      op.value=g.idUser;
-      op.textContent=g.nama;
-      el.appendChild(op);
-    });
-  },function(err){
-    el.innerHTML='<option value="">Gagal memuat guru</option>';
-    const st=document.getElementById("v71AbsensiStatus");
-    if(st){st.className="v71-status err";st.innerText="❌ "+err.message;}
-  });
 }
  
 function isiPertemuanV71(){
@@ -7999,7 +7958,6 @@ function simpanHadirMassalV71(){
       document.getElementById("v71AbsensiStatus").className=berhasil?"v71-status ok":"v71-status err";
       document.getElementById("v71AbsensiStatus").innerText="Absensi massal selesai: "+berhasil+" siswa berhasil disimpan.";
       if(berhasil){dipilih.forEach(function(x){v71SiswaManualTerpilihSet.delete(x.idSiswa);});renderPesertaManualV71(document.getElementById("v71CariNamaSiswa")?.value||"");}
-      simpanAdministrasiAbsensiEkskulV71();
       return;
     }
     const siswa=dipilih[i++];if(btn)btn.innerText="Menyimpan "+i+"/"+dipilih.length+"...";
@@ -8024,48 +7982,13 @@ function mulaiAbsensiEkskulV71(){
   v71PertemuanAktif=document.getElementById("v71PertemuanSelect").value;
   const status=document.getElementById("v71AbsensiStatus");
   const tanggal=ambilTanggalAbsensiV71();
-  const idGuruPiket=document.getElementById("v71GuruPiketSelect").value;
-  const jumlahPelatih=document.getElementById("v71JumlahPelatih").value;
-  if(!v71EkskulAktif || !v71PertemuanAktif || !tanggal || !idGuruPiket || jumlahPelatih===""){
-    status.className="v71-status err";
-    status.innerText="❌ Lengkapi ekstrakurikuler, pertemuan, tanggal, guru piket, dan jumlah pelatih terlebih dahulu.";
-    return;
-  }
-  if(!Number.isInteger(Number(jumlahPelatih)) || Number(jumlahPelatih)<0 || Number(jumlahPelatih)>50){
-    status.className="v71-status err";status.innerText="❌ Jumlah pelatih harus berupa angka 0 sampai 50.";return;
-  }
-  v71AdministrasiEkskulTersimpan=false;
+  if(!v71EkskulAktif || !v71PertemuanAktif || !tanggal){ status.className="v71-status err"; status.innerText="❌ Pilih ekstrakurikuler, pertemuan, dan tanggal terlebih dahulu."; return; }
   v71ModeGuru="absensi"; v71AbsensiProcessing=false;
   document.getElementById("absensiEkskulGuruV71").classList.add("active");
   document.getElementById("v71AbsensiReader").style.display="block";
   status.className="v71-status"; status.innerText="Arahkan kamera ke QR siswa...";
   mulaiScannerAbsensiV71();
 }
-function simpanAdministrasiAbsensiEkskulV71(){
-  if(v71AdministrasiEkskulTersimpan)return;
-  const payload={
-    idEkskul:v71EkskulAktif,
-    pertemuan:v71PertemuanAktif,
-    tanggal:ambilTanggalAbsensiV71(),
-    idGuruPiket:document.getElementById("v71GuruPiketSelect").value,
-    jumlahPelatih:document.getElementById("v71JumlahPelatih").value,
-    idUser:(penggunaAktif&&penggunaAktif.idUser)||""
-  };
-  if(!payload.idEkskul||!payload.pertemuan||!payload.tanggal||!payload.idGuruPiket||payload.jumlahPelatih==="")return;
-  v71Jsonp("simpanAdministrasiAbsensiEkskul",payload,function(res){
-    const st=document.getElementById("v71AbsensiStatus");
-    if(res&&res.berhasil){
-      v71AdministrasiEkskulTersimpan=true;
-      if(st){st.className="v71-status ok";st.innerText=(st.innerText||"Absensi selesai.")+" | ✓ Administrasi pertemuan tersimpan.";}
-    }else{
-      if(st){st.className="v71-status err";st.innerText=(st.innerText||"Absensi selesai.")+" | ⚠ Administrasi belum tersimpan: "+((res&&res.pesan)||"silakan ulangi.");}
-    }
-  },function(err){
-    const st=document.getElementById("v71AbsensiStatus");
-    if(st){st.className="v71-status err";st.innerText=(st.innerText||"Absensi selesai.")+" | ⚠ Administrasi gagal disimpan: "+err.message;}
-  },20000);
-}
- 
 function mulaiScannerAbsensiV71(){
   const reader=document.getElementById("v71AbsensiReader"); if(!reader)return;
   if(scannerAktif)return;
@@ -8159,6 +8082,18 @@ function muatRekapAbsensiEkskulV71(){
     const totalPeserta=Number(data.totalPeserta||rows.length||0);
     const totalHadir=Number(data.totalHadir||rows.reduce((a,x)=>a+Number(x.totalHadir||0),0));
     let html='<div class="v71-kpi"><div><span>Total Pertemuan</span><b>'+escapeHtmlV71(totalPertemuan)+'</b></div><div><span>Total Peserta</span><b>'+escapeHtmlV71(totalPeserta)+'</b></div><div><span>Total Kehadiran</span><b>'+escapeHtmlV71(totalHadir)+'</b></div></div>';
+    // Ringkasan administrasi setiap pertemuan (ditampilkan di atas tabel siswa).
+    let totalSiswaHadirPertemuan=0;
+    let totalPelatihPertemuan=0;
+    html+='<div class="v71-table-wrap" style="margin:14px 0 18px"><table class="v71-table"><thead><tr><th>Pertemuan</th><th>Guru Piket</th><th>Siswa Hadir</th><th>Jumlah Pelatih</th></tr></thead><tbody>';
+    pertemuan.forEach(function(p){
+      const jumlahHadir=Number(p.siswaHadir||0);
+      const jumlahPelatih=Number(p.jumlahPelatih||0);
+      totalSiswaHadirPertemuan+=jumlahHadir;
+      totalPelatihPertemuan+=jumlahPelatih;
+      html+='<tr><td>P'+escapeHtmlV71(p.pertemuan||p.P||p.nomor||'-')+'</td><td>'+escapeHtmlV71(p.namaGuruPiket||'-')+'</td><td>'+jumlahHadir+'</td><td>'+jumlahPelatih+'</td></tr>';
+    });
+    html+='<tr><th colspan="2">Total</th><th>'+totalSiswaHadirPertemuan+'</th><th>'+totalPelatihPertemuan+'</th></tr></tbody></table></div>';
     html+='<div class="v71-table-wrap"><table class="v71-table v71-rekap-ekskul-table"><thead><tr><th>No</th><th>Nama Siswa</th><th>Kelas</th>';
     pertemuan.forEach(function(p){
       const key=String(p.pertemuan||p.P||p.nomor||"");
