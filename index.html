@@ -7753,34 +7753,61 @@ function bukaModeAbsensiEkskulV71(){
   document.getElementById("formPoin").style.display="none";
   document.getElementById("absensiEkskulGuruV71").classList.add("active");
   siapkanPilihanEkskulV71();
+  muatDaftarGuruPiketEkskulV71();
 }
  
  
-function muatDaftarGuruPiketEkskulV71(){
+// Cache daftar guru pada sesi halaman agar tidak meminta data berulang kali.
+let v71CacheDaftarGuruPiket = null;
+let v71SedangMemuatGuruPiket = false;
+ 
+function tampilkanDaftarGuruPiketV71(daftar){
   const el=document.getElementById("v71GuruPiketSelect");
   if(!el)return;
+  const nilaiSebelumnya=el.value;
+  el.innerHTML='<option value="">Pilih guru piket</option>';
+  (daftar||[]).forEach(function(g){
+    const op=document.createElement("option");
+    op.value=String(g.idUser||"");
+    op.textContent=String(g.nama||"");
+    el.appendChild(op);
+  });
+  if(!daftar||!daftar.length){
+    el.innerHTML='<option value="">Belum ada akun guru aktif</option>';
+  } else if(nilaiSebelumnya){
+    el.value=nilaiSebelumnya;
+  }
+}
+ 
+function muatDaftarGuruPiketEkskulV71(forceRefresh){
+  const el=document.getElementById("v71GuruPiketSelect");
+  if(!el)return;
+ 
+  // Jika sudah ada di memori browser, tampilkan langsung tanpa menunggu server.
+  if(v71CacheDaftarGuruPiket && !forceRefresh){
+    tampilkanDaftarGuruPiketV71(v71CacheDaftarGuruPiket);
+    return;
+  }
+  if(v71SedangMemuatGuruPiket)return;
+ 
+  v71SedangMemuatGuruPiket=true;
   el.innerHTML='<option value="">Memuat daftar guru...</option>';
   v71Jsonp("daftarGuruPiketEkskul",{},function(res){
+    v71SedangMemuatGuruPiket=false;
     if(!res||res.berhasil===false){
       el.innerHTML='<option value="">Daftar guru gagal dimuat</option>';
       const st=document.getElementById("v71AbsensiStatus");
       if(st){st.className="v71-status err";st.innerText="❌ "+((res&&res.pesan)||"Daftar guru gagal dimuat.");}
       return;
     }
-    const daftar=Array.isArray(res.data)?res.data:[];
-    el.innerHTML='<option value="">Pilih guru piket</option>';
-    daftar.forEach(function(g){
-      const op=document.createElement("option");
-      op.value=String(g.idUser||"");
-      op.textContent=String(g.nama||"");
-      el.appendChild(op);
-    });
-    if(!daftar.length)el.innerHTML='<option value="">Belum ada akun guru aktif</option>';
+    v71CacheDaftarGuruPiket=Array.isArray(res.data)?res.data:[];
+    tampilkanDaftarGuruPiketV71(v71CacheDaftarGuruPiket);
   },function(err){
+    v71SedangMemuatGuruPiket=false;
     el.innerHTML='<option value="">Gagal memuat daftar guru</option>';
     const st=document.getElementById("v71AbsensiStatus");
     if(st){st.className="v71-status err";st.innerText="❌ "+err.message;}
-  });
+  },10000);
 }
  
 function isiPertemuanV71(){
