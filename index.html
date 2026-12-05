@@ -3881,6 +3881,22 @@ function masukKeSIPKAR() {
     return;
   }
  
+  // Akun Te-Pen hanya memperoleh akses Absensi Ekstrakurikuler.
+  if (role === "te-pen" || role === "tepen") {
+    document.getElementById("dashboardAdmin").style.display = "none";
+    document.getElementById("guruMenuV71").style.display = "none";
+    document.getElementById("bagianScanner").style.display = "none";
+    document.getElementById("dataSiswa").style.display = "none";
+    document.getElementById("formPoin").style.display = "none";
+    const infoTePen = document.getElementById("infoPengguna");
+    if (infoTePen) {
+      infoTePen.innerHTML = 'Login sebagai: <b>' + escapeHtmlV71(penggunaAktif.nama || 'Te-Pen') +
+        '</b> <button class="btn-logout" onclick="logout()">Keluar</button>';
+    }
+    bukaModeAbsensiEkskulV71();
+    return;
+  }
+ 
   // Guru masuk ke menu kegiatan terlebih dahulu.
   document.getElementById("dashboardAdmin").style.display = "none";
   document.getElementById("guruMenuV71").style.display = "block";
@@ -7740,10 +7756,17 @@ function kembaliKeMenuGuruV71(){
   document.getElementById("formPoin").style.display="none";
   const sipkarMode=document.getElementById("sipkarModeGuruV71");if(sipkarMode)sipkarMode.style.display="none";
   document.getElementById("absensiEkskulGuruV71").classList.remove("active");
+  const role = String(penggunaAktif && penggunaAktif.role || "").trim().toLowerCase();
+  if (role === "te-pen" || role === "tepen") { bukaModeAbsensiEkskulV71(); return; }
   document.getElementById("guruMenuV71").style.display="block";
 }
  
 function bukaModeAbsensiEkskulV71(){
+  const roleAbsensi = String(penggunaAktif && penggunaAktif.role || "").trim().toLowerCase();
+  if (roleAbsensi !== "guru" && roleAbsensi !== "te-pen" && roleAbsensi !== "tepen") {
+    alert("Akses Absensi Ekstrakurikuler tidak diizinkan untuk akun ini.");
+    return;
+  }
   v71ModeGuru="absensi";
   v71AdministrasiPertemuanSedangDisimpan=false;
   v71AdministrasiPertemuanSudahDisimpan=false;
