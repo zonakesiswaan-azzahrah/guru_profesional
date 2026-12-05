@@ -3454,6 +3454,10 @@ body{
          ========================= -->
     <div id="absensiEkskulGuruV71" class="v71-page">
       <div class="v71-panel">
+        <div class="user-login" style="margin:0 0 14px;">
+          <span>Login sebagai: <b id="namaTePenAktif">Petugas Te-Pen</b></span>
+          <button type="button" class="btn-logout" onclick="logout()">Keluar</button>
+        </div>
         <h2>🏃 Absensi Ekstrakurikuler</h2>
         <p>Scan QR siswa atau centang nama peserta. Gabungkan kedua cara, lalu simpan seluruh kehadiran sekaligus.</p>
         <div class="v71-row">
@@ -3881,19 +3885,27 @@ function masukKeSIPKAR() {
     return;
   }
  
-  // Akun Te-Pen hanya memperoleh akses Absensi Ekstrakurikuler.
+  // Akun Te-Pen masuk ke menu khusus yang hanya menampilkan Absensi Ekskul.
   if (role === "te-pen" || role === "tepen") {
     document.getElementById("dashboardAdmin").style.display = "none";
-    document.getElementById("guruMenuV71").style.display = "none";
     document.getElementById("bagianScanner").style.display = "none";
     document.getElementById("dataSiswa").style.display = "none";
     document.getElementById("formPoin").style.display = "none";
-    const infoTePen = document.getElementById("infoPengguna");
-    if (infoTePen) {
-      infoTePen.innerHTML = 'Login sebagai: <b>' + escapeHtmlV71(penggunaAktif.nama || 'Te-Pen') +
-        '</b> <button class="btn-logout" onclick="logout()">Keluar</button>';
-    }
-    bukaModeAbsensiEkskulV71();
+    document.getElementById("absensiEkskulGuruV71").classList.remove("active");
+    const menuTePen = document.getElementById("guruMenuV71");
+    menuTePen.style.display = "block";
+    const judulMenuTePen = menuTePen.querySelector(".scanner-heading-copy h2");
+    const subMenuTePen = menuTePen.querySelector(".scanner-heading-copy p");
+    if (judulMenuTePen) judulMenuTePen.textContent = "Menu Te-Pen";
+    if (subMenuTePen) subMenuTePen.textContent = "Silakan pilih kegiatan yang akan dilakukan.";
+    menuTePen.querySelectorAll(".v71-menu-card").forEach(function(kartu) {
+      const khususAbsensi = String(kartu.getAttribute("onclick") || "").includes("bukaModeAbsensiEkskulV71");
+      kartu.style.display = khususAbsensi ? "block" : "none";
+    });
+    const statusMenuTePen = document.getElementById("v71GuruMenuStatus");
+    if (statusMenuTePen) statusMenuTePen.textContent = "Akses Te-Pen: Absensi Ekstrakurikuler.";
+    const tombolKeluarMenu = menuTePen.querySelector("button[onclick=\"logout()\"]");
+    if (tombolKeluarMenu) tombolKeluarMenu.textContent = "Keluar dari Akun";
     return;
   }
  
@@ -7757,7 +7769,11 @@ function kembaliKeMenuGuruV71(){
   const sipkarMode=document.getElementById("sipkarModeGuruV71");if(sipkarMode)sipkarMode.style.display="none";
   document.getElementById("absensiEkskulGuruV71").classList.remove("active");
   const role = String(penggunaAktif && penggunaAktif.role || "").trim().toLowerCase();
-  if (role === "te-pen" || role === "tepen") { bukaModeAbsensiEkskulV71(); return; }
+  if (role === "te-pen" || role === "tepen") {
+    document.getElementById("guruMenuV71").style.display = "block";
+    document.getElementById("absensiEkskulGuruV71").classList.remove("active");
+    return;
+  }
   document.getElementById("guruMenuV71").style.display="block";
 }
  
@@ -7768,6 +7784,8 @@ function bukaModeAbsensiEkskulV71(){
     return;
   }
   v71ModeGuru="absensi";
+  const namaTePen = document.getElementById("namaTePenAktif");
+  if (namaTePen && penggunaAktif) namaTePen.textContent = penggunaAktif.nama || penggunaAktif.username || "Petugas Te-Pen";
   v71AdministrasiPertemuanSedangDisimpan=false;
   v71AdministrasiPertemuanSudahDisimpan=false;
   document.getElementById("guruMenuV71").style.display="none";
