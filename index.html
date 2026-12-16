@@ -5002,7 +5002,89 @@ function escPrestasi(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;'
 function siswaPrestasiDipilih(){const v=document.getElementById('prestasiCariSiswa').value.trim();return masterSiswaPrestasi.find(s=>v===s.idSiswa||v===s.nama||v===`${s.idSiswa} — ${s.nama} (${s.kelas})`)}
 function renderDataPrestasi(){const th=document.getElementById('filterPrestasiTahun')?.value||'',kl=document.getElementById('filterPrestasiKelas')?.value||'',jn=document.getElementById('filterPrestasiJenis')?.value||'',q=(document.getElementById('filterPrestasiCari')?.value||'').toLowerCase().trim();const rows=cachePrestasi.filter(x=>(!th||x.tahunPelajaran===th)&&(!kl||x.kelas===kl)&&(!jn||x.jenis===jn)&&(!q||`${x.nama} ${x.namaKegiatan} ${x.idSiswa}`.toLowerCase().includes(q)));document.getElementById('prestasiKpiTotal').textContent=rows.length;document.getElementById('prestasiKpiSiswa').textContent=new Set(rows.map(x=>x.idSiswa)).size;document.getElementById('prestasiKpiAkademik').textContent=rows.filter(x=>x.jenis==='Akademik').length;document.getElementById('prestasiKpiNonakademik').textContent=rows.filter(x=>x.jenis==='Nonakademik').length;const tbl=document.getElementById('prestasiTabel');tbl.innerHTML=rows.length?'<table class="rekap-table"><thead><tr><th>Tanggal</th><th>Siswa</th><th>Kelas</th><th>Prestasi</th><th>Jenis</th><th>Tingkat</th><th>Peringkat</th><th>Bukti</th><th>Aksi</th></tr></thead><tbody>'+rows.map(x=>`<tr><td>${escPrestasi(x.tanggal)}</td><td>${escPrestasi(x.nama)}<br><small>${escPrestasi(x.idSiswa)}</small></td><td>${escPrestasi(x.kelas)}</td><td>${escPrestasi(x.namaKegiatan)}</td><td>${escPrestasi(x.jenis)}</td><td>${escPrestasi(x.tingkat)}</td><td>${escPrestasi(x.peringkat)}</td><td>${x.urlBukti?`<a href="${escPrestasi(x.urlBukti)}" target="_blank" rel="noopener">Buka bukti</a>`:'-'}</td><td><button onclick="editPrestasi('${escPrestasi(x.idPrestasi)}')">Edit</button> <button onclick="hapusPrestasi('${escPrestasi(x.idPrestasi)}')">Hapus</button></td></tr>`).join('')+'</tbody></table>':'<p>Belum ada data prestasi sesuai filter.</p>';const counts={};rows.forEach(x=>{const k=x.idSiswa+'|'+x.nama+'|'+x.kelas;counts[k]??={nama:x.nama,kelas:x.kelas,total:0,juara:0,akademik:0,nonakademik:0};counts[k].total++;if(/^Juara [123]$/.test(x.peringkat))counts[k].juara++;if(x.jenis==='Akademik')counts[k].akademik++;else counts[k].nonakademik++});const rank=Object.values(counts).sort((a,b)=>b.juara-a.juara||b.total-a.total||a.nama.localeCompare(b.nama,'id'));document.getElementById('prestasiRanking').innerHTML=rank.length?'<table class="rekap-table"><thead><tr><th>No.</th><th>Nama</th><th>Kelas</th><th>Total Prestasi</th><th>Jumlah Juara</th><th>Akademik</th><th>Nonakademik</th></tr></thead><tbody>'+rank.map((x,i)=>`<tr><td>${i+1}</td><td>${escPrestasi(x.nama)}</td><td>${escPrestasi(x.kelas)}</td><td>${x.total}</td><td>${x.juara}</td><td>${x.akademik}</td><td>${x.nonakademik}</td></tr>`).join('')+'</tbody></table>':'<p>Belum ada rekap.</p>'}
 async function simpanDataPrestasi(){const siswa=siswaPrestasiDipilih();if(!siswa){pesanPrestasi('Pilih siswa yang valid dari daftar master siswa.',true);return}const file=document.getElementById('prestasiBukti').files[0];if(file&&file.size>4*1024*1024){pesanPrestasi('Ukuran berkas maksimal 4 MB.',true);return}const btn=document.getElementById('btnSimpanPrestasi');btn.disabled=true;pesanPrestasi('Menyimpan data prestasi...');try{let urlBukti='';if(file){pesanPrestasi('Mengunggah bukti ke Google Drive...');urlBukti=await uploadBuktiPrestasi(file)}const data={idPrestasi:document.getElementById('prestasiId').value,tanggal:document.getElementById('prestasiTanggal').value,tahunPelajaran:document.getElementById('prestasiTahun').value,idSiswa:siswa.idSiswa,jenis:document.getElementById('prestasiJenis').value,namaKegiatan:document.getElementById('prestasiNamaKegiatan').value.trim(),penyelenggara:document.getElementById('prestasiPenyelenggara').value.trim(),tingkat:document.getElementById('prestasiTingkat').value,peringkat:document.getElementById('prestasiPeringkat').value,keterangan:document.getElementById('prestasiKeterangan').value.trim(),urlBukti:urlBukti};const r=await jsonpPrestasi('simpanPrestasi',{data:JSON.stringify(data)});if(!r.berhasil)throw new Error(r.pesan||'Gagal menyimpan');pesanPrestasi('Prestasi berhasil disimpan.');resetFormPrestasi(false);await muatDataPrestasi()}catch(e){pesanPrestasi(e.message,true)}finally{btn.disabled=false}}
-function uploadBuktiPrestasi(file){return new Promise((resolve,reject)=>{const fr=new FileReader();fr.onerror=()=>reject(new Error('Berkas tidak dapat dibaca.'));fr.onload=()=>{const dataUrl=String(fr.result);const form=document.createElement('form');form.method='POST';form.action=APPS_SCRIPT_URL;form.target='prestasiUploadFrame';form.enctype='application/x-www-form-urlencoded';[['action','uploadBuktiPrestasi'],['namaFile',file.name],['mimeType',file.type||'application/octet-stream'],['dataBase64',dataUrl.split(',')[1]]].forEach(([name,value])=>{const i=document.createElement('input');i.type='hidden';i.name=name;i.value=value;form.appendChild(i)});let frame=document.getElementById('prestasiUploadFrame');if(!frame){frame=document.createElement('iframe');frame.name='prestasiUploadFrame';frame.id='prestasiUploadFrame';frame.style.display='none';document.body.appendChild(frame)}let done=false;const timer=setTimeout(()=>finish(new Error('Waktu unggah habis. Periksa izin Apps Script/Google Drive.')),45000);function finish(err,url){if(done)return;done=true;clearTimeout(timer);window.removeEventListener('message',onmsg);form.remove();err?reject(err):resolve(url)}function onmsg(e){if(!e.data||e.data.type!=='ZONA_PRESTASI_UPLOAD')return;if(e.data.ok&&e.data.url)finish(null,e.data.url);else finish(new Error(e.data.message||'Unggah gagal.'))}window.addEventListener('message',onmsg);document.body.appendChild(form);form.submit()};fr.readAsDataURL(file)})}
+
+function uploadBuktiPrestasi(file) {
+  return new Promise((resolve, reject) => {
+    const fr = new FileReader();
+
+    fr.onerror = () => reject(new Error('Berkas tidak dapat dibaca.'));
+
+    fr.onload = () => {
+      const dataUrl = String(fr.result);
+      const form = document.createElement('form');
+
+      form.method = 'POST';
+      form.action = APPS_SCRIPT_URL;
+      form.target = 'prestasiUploadFrame';
+      form.enctype = 'application/x-www-form-urlencoded';
+
+      [
+        ['action', 'uploadBuktiPrestasi'],
+        ['namaFile', file.name],
+        ['mimeType', file.type || 'application/octet-stream'],
+        ['dataBase64', dataUrl.split(',')[1]]
+      ].forEach(([name, value]) => {
+        const i = document.createElement('input');
+        i.type = 'hidden';
+        i.name = name;
+        i.value = value;
+        form.appendChild(i);
+      });
+
+      let frame = document.getElementById('prestasiUploadFrame');
+
+      if (!frame) {
+        frame = document.createElement('iframe');
+        frame.name = 'prestasiUploadFrame';
+        frame.id = 'prestasiUploadFrame';
+        frame.style.display = 'none';
+        document.body.appendChild(frame);
+      }
+
+      let done = false;
+
+      const timer = setTimeout(() => {
+        finish(new Error('Waktu unggah habis. Periksa respons Apps Script.'));
+      }, 45000);
+
+      function finish(err, url) {
+        if (done) return;
+
+        done = true;
+        clearTimeout(timer);
+        window.removeEventListener('message', onmsg);
+        form.remove();
+
+        if (err) {
+          reject(err);
+        } else {
+          resolve(url);
+        }
+      }
+
+      // Listener pesan dari Apps Script
+      function onmsg(e) {
+        console.log('UPLOAD MESSAGE:', e.origin, e.data);
+
+        if (!e.data || e.data.type !== 'ZONA_PRESTASI_UPLOAD') return;
+
+        if (e.data.ok && e.data.url) {
+          finish(null, e.data.url);
+        } else {
+          finish(new Error(e.data.message || 'Unggah gagal.'));
+        }
+      }
+
+      window.addEventListener('message', onmsg);
+
+      document.body.appendChild(form);
+      form.submit();
+    };
+
+    fr.readAsDataURL(file);
+  });
+}
+
 function resetFormPrestasi(clearMsg=true){document.getElementById('formPrestasi').reset();document.getElementById('prestasiId').value='';document.getElementById('prestasiFormTitle').textContent='➕ Input Prestasi Baru';document.getElementById('btnSimpanPrestasi').textContent='Simpan Prestasi';if(clearMsg)pesanPrestasi('');const d=document.getElementById('prestasiTanggal');if(d)d.value=new Date().toISOString().slice(0,10)}
 function editPrestasi(id){const x=cachePrestasi.find(y=>y.idPrestasi===id);if(!x)return;document.getElementById('prestasiId').value=x.idPrestasi;document.getElementById('prestasiTanggal').value=x.tanggalISO||'';document.getElementById('prestasiTahun').value=x.tahunPelajaran;document.getElementById('prestasiCariSiswa').value=`${x.idSiswa} — ${x.nama} (${x.kelas})`;document.getElementById('prestasiJenis').value=x.jenis;document.getElementById('prestasiNamaKegiatan').value=x.namaKegiatan;document.getElementById('prestasiPenyelenggara').value=x.penyelenggara||'';document.getElementById('prestasiTingkat').value=x.tingkat;document.getElementById('prestasiPeringkat').value=x.peringkat;document.getElementById('prestasiKeterangan').value=x.keterangan||'';document.getElementById('prestasiFormTitle').textContent='✏️ Edit Prestasi';document.getElementById('btnSimpanPrestasi').textContent='Simpan Perubahan';document.getElementById('prestasiBukti').value='';document.getElementById('prestasiFormTitle').scrollIntoView({behavior:'smooth'})}
 async function hapusPrestasi(id){if(!confirm('Hapus catatan prestasi ini? Tindakan ini tidak dapat dibatalkan.'))return;try{const r=await jsonpPrestasi('hapusPrestasi',{idPrestasi:id});if(!r.berhasil)throw new Error(r.pesan||'Gagal menghapus');pesanPrestasi('Data prestasi dihapus.');await muatDataPrestasi()}catch(e){pesanPrestasi(e.message,true)}}
