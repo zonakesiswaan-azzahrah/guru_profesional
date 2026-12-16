@@ -5044,8 +5044,10 @@ function uploadBuktiPrestasi(file) {
       let done = false;
 
       const timer = setTimeout(() => {
-        finish(new Error('Waktu unggah habis. Periksa respons Apps Script.'));
-      }, 45000);
+  finish(new Error(
+    'File mungkin sudah terunggah ke Drive, tetapi konfirmasi belum diterima. Periksa folder Drive sebelum mencoba kembali.'
+  ));
+}, 90000);
 
       function finish(err, url) {
         if (done) return;
